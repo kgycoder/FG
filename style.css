@@ -1,0 +1,113 @@
+/* ── RESET & BASE ── */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;
+  font-family:'Rajdhani',sans-serif;color:#fff;user-select:none}
+
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&display=swap');
+
+canvas#c{position:fixed;top:0;left:0;width:100%;height:100%;display:block}
+
+/* ── SCREENS ── */
+.screen{position:fixed;inset:0;display:none;align-items:center;
+  justify-content:center;z-index:100;background:rgba(5,8,12,.92);
+  backdrop-filter:blur(4px)}
+.screen.active{display:flex}
+.screen-inner{text-align:center;padding:40px 60px;
+  border:1px solid rgba(255,70,85,.3);
+  box-shadow:0 0 60px rgba(255,70,85,.08),inset 0 0 40px rgba(0,0,0,.5)}
+
+.logo-top{font-size:56px;font-weight:700;letter-spacing:12px;
+  text-transform:uppercase;color:#ff4655;
+  text-shadow:0 0 30px rgba(255,70,85,.6)}
+.logo-sub{font-size:13px;letter-spacing:6px;color:rgba(255,255,255,.4);
+  margin-top:6px;text-transform:uppercase}
+.menu-divider{width:100%;height:1px;background:linear-gradient(90deg,
+  transparent,rgba(255,70,85,.5),transparent);margin:28px 0}
+
+button{background:transparent;border:1px solid #ff4655;color:#fff;
+  font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;
+  letter-spacing:4px;text-transform:uppercase;padding:12px 48px;
+  cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
+button::before{content:'';position:absolute;inset:0;
+  background:rgba(255,70,85,.1);transform:scaleX(0);
+  transform-origin:left;transition:transform .15s}
+button:hover::before{transform:scaleX(1)}
+button:hover{box-shadow:0 0 20px rgba(255,70,85,.3)}
+button:active{transform:scale(.98)}
+
+.menu-hint{font-size:11px;letter-spacing:3px;color:rgba(255,255,255,.25);
+  margin-top:20px;text-transform:uppercase}
+
+/* ── HUD ── */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+/* Crosshair */
+#crosshair{position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);width:20px;height:20px}
+.ch-line{position:absolute;background:#fff;opacity:.85}
+.ch-top,.ch-bottom{width:1.5px;height:7px;left:50%;transform:translateX(-50%)}
+.ch-top{top:0}.ch-bottom{bottom:0}
+.ch-left,.ch-right{width:7px;height:1.5px;top:50%;transform:translateY(-50%)}
+.ch-left{left:0}.ch-right{right:0}
+.ch-dot{width:2px;height:2px;background:#fff;border-radius:50%;
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+
+/* HP */
+#hp-bar{position:absolute;bottom:28px;left:28px;display:flex;
+  align-items:center;gap:10px}
+.stat-label{font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.5);
+  font-weight:700}
+.bar-bg{width:120px;height:4px;background:rgba(255,255,255,.1);
+  border-radius:2px;overflow:hidden}
+#hp-fill{height:100%;width:100%;background:#ff4655;
+  transition:width .2s,background .3s;border-radius:2px}
+#hp-val{font-size:18px;font-weight:700;letter-spacing:1px;
+  min-width:32px;color:#fff}
+
+/* Ammo */
+#ammo-box{position:absolute;bottom:28px;right:28px;text-align:right}
+#ammo-cur{font-size:42px;font-weight:700;letter-spacing:-1px;line-height:1}
+.ammo-sep{font-size:18px;color:rgba(255,255,255,.3);margin:0 4px}
+#ammo-res{font-size:18px;color:rgba(255,255,255,.4);font-weight:600}
+#weapon-name{position:absolute;bottom:76px;right:28px;font-size:10px;
+  letter-spacing:5px;color:rgba(255,255,255,.3);font-weight:700}
+
+/* Kill feed */
+#kill-feed{position:absolute;top:20px;right:20px;text-align:right}
+.kill-entry{font-size:13px;letter-spacing:2px;color:#ff4655;
+  font-weight:700;text-shadow:0 0 10px rgba(255,70,85,.5);
+  animation:fadeKill 2.5s forwards;margin-bottom:4px;text-transform:uppercase}
+@keyframes fadeKill{0%{opacity:1;transform:translateX(0)}
+  70%{opacity:1} 100%{opacity:0;transform:translateX(20px)}}
+
+/* Hit marker */
+#hit-marker{position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);width:20px;height:20px;opacity:0;
+  transition:opacity .05s}
+#hit-marker.active{opacity:1;animation:hitAnim .2s forwards}
+@keyframes hitAnim{0%{opacity:1;transform:translate(-50%,-50%) scale(1.4)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+
+/* Muzzle flash */
+#muzzle-flash{position:absolute;bottom:80px;left:55%;
+  width:30px;height:30px;border-radius:50%;
+  background:radial-gradient(#fff8 0%,#ff465500 70%);
+  opacity:0;pointer-events:none}
+#muzzle-flash.active{animation:muzzle .08s forwards}
+@keyframes muzzle{0%{opacity:1;transform:scale(1.5)}
+  100%{opacity:0;transform:scale(.5)}}
+
+/* Reload bar */
+#reload-bar-wrap{position:fixed;bottom:100px;left:50%;
+  transform:translateX(-50%);width:160px;display:none;z-index:60}
+#reload-bar{height:3px;background:#ff4655;width:0;
+  transition:width linear;border-radius:2px;
+  box-shadow:0 0 8px rgba(255,70,85,.6)}
+#reload-label{font-size:10px;letter-spacing:4px;color:rgba(255,255,255,.4);
+  text-align:center;margin-top:6px;font-weight:700}
+
+/* Damage vignette */
+@keyframes dmgVig{0%{opacity:.6} 100%{opacity:0}}
+.dmg-vignette{position:fixed;inset:0;pointer-events:none;z-index:45;
+  background:radial-gradient(ellipse at center,transparent 40%,#ff465588 100%);
+  animation:dmgVig .4s forwards}

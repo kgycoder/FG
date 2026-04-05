@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>VALORANT-FPS</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#0f1114;overflow:hidden;font-family:'Segoe UI',sans-serif}
+  canvas{display:block;width:100vw;height:100vh}
+
+  /* ========= SCREENS ========= */
+  .screen{
+    position:fixed;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;z-index:200;
+    background:rgba(10,12,16,0.96);
+  }
+  .screen.hidden{display:none}
+
+  .val-logo{
+    font-size:72px;font-weight:900;letter-spacing:16px;
+    color:#ff4655;text-transform:uppercase;
+    text-shadow:0 0 40px #ff465580;
+    margin-bottom:8px;
+  }
+  .val-sub{
+    font-size:13px;letter-spacing:8px;color:#ffffff50;
+    text-transform:uppercase;margin-bottom:48px;
+  }
+  .val-btn{
+    background:transparent;border:2px solid #ff4655;
+    color:#fff;font-size:14px;font-weight:700;letter-spacing:4px;
+    text-transform:uppercase;padding:14px 56px;cursor:pointer;
+    position:relative;overflow:hidden;transition:all 0.2s;
+    margin:8px;
+  }
+  .val-btn:hover{background:#ff465520;box-shadow:0 0 30px #ff465540;letter-spacing:6px}
+  .val-btn:active{transform:scale(0.97)}
+
+  .controls-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:4px 32px;
+    margin-top:32px;color:#ffffff40;font-size:12px;letter-spacing:2px;
+  }
+  .controls-grid span{color:#ff4655}
+
+  .wave-info{
+    font-size:18px;letter-spacing:4px;color:#ffffff60;
+    text-transform:uppercase;margin-bottom:16px;
+  }
+
+  /* ========= HUD ========= */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:100}
+
+  /* 크로스헤어 */
+  #crosshair{
+    position:absolute;top:50%;left:50%;
+    transform:translate(-50%,-50%);
+    width:6px;height:6px;
+  }
+  .ch{position:absolute;background:#ffffff;opacity:0.9}
+  .ch.top{width:2px;height:10px;top:-16px;left:2px}
+  .ch.bot{width:2px;height:10px;bottom:-16px;left:2px}
+  .ch.lft{width:10px;height:2px;left:-16px;top:2px}
+  .ch.rgt{width:10px;height:2px;right:-16px;top:2px}
+  .ch.dot{width:2px;height:2px;background:#fff;top:2px;left:2px;border-radius:50%}
+  #crosshair.spread .ch.top{top:-22px}
+  #crosshair.spread .ch.bot{bottom:-22px}
+  #crosshair.spread .ch.lft{left:-22px}
+  #crosshair.spread .ch.rgt{right:-22px}
+
+  /* HP */
+  #hud-hp{
+    position:absolute;bottom:32px;left:32px;
+  }
+  .hud-label{font-size:10px;letter-spacing:3px;color:#ffffff40;font-weight:700;margin-bottom:4px}
+  #hp-track{width:180px;height:5px;background:#ffffff15;border-radius:1px;overflow:hidden}
+  #hp-bar{height:100%;width:100%;background:#ff4655;
+    transition:width 0.15s ease,background 0.3s;border-radius:1px;
+    box-shadow:0 0 8px #ff465560}
+  #hp-num{font-size:32px;font-weight:900;letter-spacing:-1px;margin-top:4px;
+    transition:color 0.3s}
+
+  /* 쉴드 */
+  #hud-shield{
+    position:absolute;bottom:32px;left:240px;
+  }
+  #shield-track{width:120px;height:5px;background:#ffffff15;border-radius:1px;overflow:hidden;margin-top:20px}
+  #shield-bar{height:100%;width:0%;background:#4af;
+    transition:width 0.15s ease;border-radius:1px}
+  #shield-num{font-size:32px;font-weight:900;letter-spacing:-1px;margin-top:4px;color:#4af}
+
+  /* 탄약 */
+  #hud-ammo{position:absolute;bottom:32px;right:32px;text-align:right}
+  #ammo-cur{font-size:52px;font-weight:900;letter-spacing:-2px;line-height:1;
+    transition:color 0.2s}
+  #ammo-sep{font-size:22px;color:#ffffff30;margin:0 6px}
+  #ammo-res{font-size:22px;font-weight:700;color:#ffffff50}
+  #gun-name{font-size:11px;letter-spacing:5px;color:#ffffff30;margin-top:4px;text-transform:uppercase}
+  #reload-txt{font-size:11px;letter-spacing:4px;color:#ff4655;margin-top:2px;
+    opacity:0;transition:opacity 0.1s;text-transform:uppercase}
+
+  /* 재장전 바 */
+  #reload-wrap{
+    position:absolute;bottom:90px;left:50%;transform:translateX(-50%);
+    width:200px;text-align:center;display:none;
+  }
+  #reload-track{height:3px;background:#ffffff15;border-radius:2px;overflow:hidden;margin-bottom:6px}
+  #reload-fill{height:100%;width:0%;background:#ff4655;
+    box-shadow:0 0 6px #ff4655;border-radius:2px}
+  #reload-lbl{font-size:10px;letter-spacing:4px;color:#ffffff50;text-transform:uppercase}
+
+  /* 웨이브 / 킬카운트 */
+  #hud-top{position:absolute;top:24px;left:50%;transform:translateX(-50%);
+    text-align:center;display:flex;gap:40px;align-items:center}
+  .hud-stat{text-align:center}
+  .hud-stat-val{font-size:24px;font-weight:900;letter-spacing:2px}
+  .hud-stat-lbl{font-size:9px;letter-spacing:4px;color:#ffffff30;text-transform:uppercase}
+  #wave-val{color:#ff4655}
+  #kill-val{color:#ffffff}
+  #enemy-val{color:#ff8a00}
+
+  /* 킬피드 */
+  #killfeed{position:absolute;top:80px;right:24px;min-width:180px;text-align:right}
+  .kf-entry{
+    font-size:13px;font-weight:700;letter-spacing:2px;
+    color:#ff4655;text-shadow:0 0 12px #ff465570;
+    animation:kf-anim 2.5s forwards;margin-bottom:3px;
+    text-transform:uppercase;
+  }
+  .kf-hit{color:#ffffff80;font-size:11px}
+  @keyframes kf-anim{
+    0%{opacity:1;transform:translateX(0)}
+    70%{opacity:1}
+    100%{opacity:0;transform:translateX(24px)}
+  }
+
+  /* 히트마커 */
+  #hitmarker{
+    position:absolute;top:50%;left:50%;
+    transform:translate(-50%,-50%) rotate(45deg);
+    width:20px;height:20px;opacity:0;pointer-events:none;
+  }
+  #hitmarker::before,#hitmarker::after{
+    content:'';position:absolute;background:#ff4655;
+  }
+  #hitmarker::before{width:2px;height:8px;top:0;left:9px}
+  #hitmarker::after{width:8px;height:2px;top:9px;left:6px}
+  #hitmarker.killed::before,#hitmarker.killed::after{background:#ff0}
+  #hitmarker.active{animation:hm-anim 0.25s forwards}
+  @keyframes hm-anim{
+    0%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.5)}
+    100%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(1)}
+  }
+
+  /* 피격 비네트 */
+  #damage-vignette{
+    position:fixed;inset:0;pointer-events:none;z-index:99;opacity:0;
+    background:radial-gradient(ellipse at center,transparent 35%,#ff000060 100%);
+    transition:opacity 0.05s;
+  }
+
+  /* 머즐 플래시 오버레이 */
+  #muzzle-overlay{
+    position:fixed;inset:0;pointer-events:none;z-index:98;opacity:0;
+    background:radial-gradient(ellipse at 50% 70%,#ffffff08 0%,transparent 60%);
+  }
+  #muzzle-overlay.flash{animation:mf-anim 0.06s forwards}
+  @keyframes mf-anim{0%{opacity:1}100%{opacity:0}}
+
+  /* 저격 스코프 */
+  #scope-overlay{
+    position:fixed;inset:0;pointer-events:none;z-index:101;display:none;
+  }
+  #scope-overlay.active{display:block}
+  #scope-overlay svg{width:100%;height:100%}
+
+  /* 알림 */
+  #notify{
+    position:absolute;top:40%;left:50%;transform:translateX(-50%);
+    font-size:14px;letter-spacing:6px;color:#ffffff80;text-transform:uppercase;
+    opacity:0;transition:opacity 0.3s;text-align:center;
+  }
+  #notify.show{opacity:1}
+
+  /* 미니맵 */
+  #minimap{
+    position:absolute;top:24px;left:24px;
+    width:120px;height:120px;background:#00000060;
+    border:1px solid #ffffff15;overflow:hidden;
+  }
+  #minimap canvas{width:100%;height:100%}
+</style>
+</head>
+<body>
+
+<!-- 메인 캔버스 -->
+<canvas id="c"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <!-- 크로스헤어 -->
+  <div id="crosshair">
+    <div class="ch top"></div>
+    <div class="ch bot"></div>
+    <div class="ch lft"></div>
+    <div class="ch rgt"></div>
+    <div class="ch dot"></div>
+  </div>
+
+  <!-- HP -->
+  <div id="hud-hp">
+    <div class="hud-label">HEALTH</div>
+    <div id="hp-track"><div id="hp-bar"></div></div>
+    <div id="hp-num">100</div>
+  </div>
+
+  <!-- 쉴드 -->
+  <div id="hud-shield">
+    <div class="hud-label">SHIELD</div>
+    <div id="shield-track"><div id="shield-bar"></div></div>
+    <div id="shield-num">0</div>
+  </div>
+
+  <!-- 탄약 -->
+  <div id="hud-ammo">
+    <div id="ammo-cur">30</div>
+    <span id="ammo-sep">/</span><span id="ammo-res">90</span>
+    <div id="gun-name">VANDAL</div>
+    <div id="reload-txt">RELOAD [R]</div>
+  </div>
+
+  <!-- 상단 스탯 -->
+  <div id="hud-top">
+    <div class="hud-stat">
+      <div class="hud-stat-val" id="wave-val">1</div>
+      <div class="hud-stat-lbl">WAVE</div>
+    </div>
+    <div class="hud-stat">
+      <div class="hud-stat-val" id="kill-val">0</div>
+      <div class="hud-stat-lbl">KILLS</div>
+    </div>
+    <div class="hud-stat">
+      <div class="hud-stat-val" id="enemy-val">0</div>
+      <div class="hud-stat-lbl">ENEMIES</div>
+    </div>
+  </div>
+
+  <!-- 재장전 -->
+  <div id="reload-wrap">
+    <div id="reload-track"><div id="reload-fill"></div></div>
+    <div id="reload-lbl">RELOADING</div>
+  </div>
+
+  <!-- 킬피드 -->
+  <div id="killfeed"></div>
+
+  <!-- 히트마커 -->
+  <div id="hitmarker"></div>
+
+  <!-- 알림 -->
+  <div id="notify"></div>
+
+  <!-- 미니맵 -->
+  <div id="minimap"><canvas id="mm-canvas" width="120" height="120"></canvas></div>
+</div>
+
+<!-- 이펙트 레이어 -->
+<div id="damage-vignette"></div>
+<div id="muzzle-overlay"></div>
+
+<!-- 저격 스코프 -->
+<div id="scope-overlay">
+  <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <mask id="scope-mask">
+        <rect width="1920" height="1080" fill="white"/>
+        <circle cx="960" cy="540" r="200" fill="black"/>
+      </mask>
+    </defs>
+    <rect width="1920" height="1080" fill="rgba(0,0,0,0.85)" mask="url(#scope-mask)"/>
+    <circle cx="960" cy="540" r="200" fill="none" stroke="#ffffff40" stroke-width="1"/>
+    <line x1="960" y1="340" x2="960" y2="740" stroke="#ffffff60" stroke-width="1"/>
+    <line x1="760" y1="540" x2="1160" y2="540" stroke="#ffffff60" stroke-width="1"/>
+    <circle cx="960" cy="540" r="3" fill="#ff4655"/>
+    <!-- 거리 눈금 -->
+    <line x1="960" y1="590" x2="960" y2="600" stroke="#ffffff60" stroke-width="1"/>
+    <line x1="960" y1="640" x2="960" y2="655" stroke="#ffffff60" stroke-width="1"/>
+    <line x1="960" y1="700" x2="960" y2="720" stroke="#ffffff60" stroke-width="1"/>
+  </svg>
+</div>
+
+<!-- 메뉴 화면 -->
+<div class="screen" id="screen-menu">
+  <div class="val-logo">SECTOR-7</div>
+  <div class="val-sub">Tactical Engagement System</div>
+  <button class="val-btn" id="btn-start">ENTER COMBAT</button>
+  <div class="controls-grid">
+    <div><span>WASD</span> 이동</div>
+    <div><span>MOUSE</span> 조준</div>
+    <div><span>LMB</span> 발사</div>
+    <div><span>RMB</span> 조준경</div>
+    <div><span>R</span> 재장전</div>
+    <div><span>SHIFT</span> 달리기</div>
+    <div><span>CTRL</span> 웅크리기</div>
+    <div><span>SPACE</span> 점프</div>
+  </div>
+</div>
+
+<!-- 사망 화면 -->
+<div class="screen hidden" id="screen-dead">
+  <div class="val-logo" style="color:#ff2233">ELIMINATED</div>
+  <div class="val-sub" id="dead-sub">You were neutralized</div>
+  <button class="val-btn" id="btn-retry">RETRY MISSION</button>
+  <button class="val-btn" id="btn-menu-from-dead">MAIN MENU</button>
+</div>
+
+<!-- 웨이브 클리어 -->
+<div class="screen hidden" id="screen-clear">
+  <div class="val-logo" style="color:#00ff88">ROUND CLEAR</div>
+  <div class="wave-info" id="clear-info">WAVE 1 COMPLETE</div>
+  <div class="val-sub" id="clear-sub">Preparing next engagement...</div>
+  <button class="val-btn" id="btn-next">NEXT WAVE</button>
+  <button class="val-btn" id="btn-menu-from-clear">MAIN MENU</button>
+</div>
+
+<!-- Three.js CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+<!-- 게임 엔진 -->
+<script src="game.js"></script>
+</body>
+</html>
